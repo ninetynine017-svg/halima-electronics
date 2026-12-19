@@ -1,0 +1,30 @@
+name: Deploy Halima Electronics to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download site files
+        run: |
+          mkdir -p site/images/clean
+          base=https://halima-electronics-bd.vercel.app
+          for f in index.html admin.html app.js config.js styles.css; do curl -fsSL "$base/$f" -o "site/$f"; done
+          grep -rhoE 'images/[A-Za-z0-9_./-]+\.(jpg|png|webp|svg)' site/app.js site/config.js site/index.html site/admin.html | sort -u > files.txt
+          while read -r f; do mkdir -p "site/$(dirname "$f")"; curl -fsSL "$base/$f" -o "site/$f" || echo "skip $f"; done < files.txt
+          ls -R site | head -50
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
